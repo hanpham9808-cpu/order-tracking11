@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V313 · Theo dõi đơn hàng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#EAF3E8;
+    --oak:#B98A5A;
+    --walnut:#1F4D30;
+    --amber:#D98833;
+    --sap:#2F6B3E;
+    --line:#CBE0C8;
+    --panel:#FAFDF8;
+    --brandmid:#3E7A50;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% -10%, #D7EAD2 0%, transparent 55%),
+      var(--cream);
+    font-family:'Be Vietnam Pro', sans-serif;
+    color:var(--walnut);
+    display:flex;
+    justify-content:center;
+    padding:24px 14px 60px;
+  }
+  .phone{
+    width:100%;
+    max-width:400px;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .mark{
+    width:46px;height:46px;flex:none;
+    object-fit:contain;
+  }
+  .topbar h1{
+    font-family:'Zilla Slab', serif;
+    font-size:19px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:.2px;
+  }
+  .topbar span{
+    display:block;
+    font-size:11.5px;
+    color:#4F7A5C;
+    font-weight:500;
+    letter-spacing:.3px;
+  }
+
+  .search{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:6px;
+    display:flex;
+    gap:6px;
+    margin-bottom:16px;
+    box-shadow:0 1px 0 rgba(59,42,32,.03);
+  }
+  .search input{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:10px 10px;
+    font-family:'Be Vietnam Pro',sans-serif;
+    font-size:14.5px;
+    color:var(--walnut);
+    outline:none;
+  }
+  .search input::placeholder{color:#9BBF9C;}
+  .search button{
+    border:none;
+    background:var(--walnut);
+    color:var(--cream);
+    font-family:'Be Vietnam Pro',sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:0 18px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .search button:hover{background:#163823;}
+  .search button:focus-visible, .search input:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+  .hint{
+    font-size:11.5px;
+    color:#6B9172;
+    margin:0 4px 22px;
+  }
+  .hint b{color:#2F5B3C;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:20px 18px 22px;
+    display:none;
+  }
+  .card.show{display:block;}
+  .order-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:4px;
+  }
+  .order-code{
+    font-family:'Zilla Slab', serif;
+    font-weight:700;
+    font-size:17px;
+  }
+  .status-pill{
+    font-size:11px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:99px;
+    white-space:nowrap;
+  }
+  .status-pill.doing{background:#F4DCB8;color:#8A5A16;}
+  .status-pill.done{background:#D7EAD2;color:#1F4D30;}
+
+  .cust{font-size:13.5px;color:#2F5B3C;margin:2px 0 2px;}
+  .product{font-size:13px;color:#4F7A5C;margin-bottom:16px;}
+
+  .layers-wrap{
+    display:flex;
+    gap:16px;
+    margin:6px 0 18px;
+  }
+  .layers{
+    flex:none;
+    width:64px;
+  }
+  .stage-list{flex:1;}
+
+  .ply{
+    height:15px;
+    border-radius:3px;
+    margin-bottom:5px;
+    position:relative;
+    overflow:hidden;
+    border:1.5px dashed #B9D4B4;
+    background:transparent;
+  }
+  .ply.filled{
+    border:1.5px solid #8A6234;
+    background:
+      repeating-linear-gradient(90deg,
+        #C9954F 0px, #C9954F 3px,
+        #B47F3E 3px, #B47F3E 5px,
+        #D9A85E 5px, #D9A85E 9px);
+  }
+  .ply.current{
+    border:1.5px solid var(--amber);
+    box-shadow:0 0 0 3px rgba(217,136,51,.18);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .ply.current{animation:pulse 1.8s ease-in-out infinite;}
+  }
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 3px rgba(217,136,51,.18);}
+    50%{box-shadow:0 0 0 6px rgba(217,136,51,.10);}
+  }
+
+  .stage{
+    display:flex;
+    align-items:flex-start;
+    gap:9px;
+    min-height:20px;
+    margin-bottom:5px;
+    padding-bottom:5px;
+  }
+  .dot{
+    width:16px;height:16px;flex:none;
+    border-radius:50%;
+    border:2px solid #B9D4B4;
+    background:var(--panel);
+    display:flex;align-items:center;justify-content:center;
+    margin-top:1px;
+  }
+  .dot.filled{border-color:var(--sap);background:var(--sap);}
+  .dot.filled::after{content:'✓';color:#fff;font-size:10px;font-weight:700;}
+  .dot.current{border-color:var(--amber);background:#fff;}
+  .dot.current::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--amber);}
+
+  .stage-title{font-size:13px;font-weight:600;line-height:1.3;}
+  .stage-title.muted{color:#9BBF9C;font-weight:500;}
+  .stage-title.now{color:#8A5A16;}
+  .stage-sub{font-size:11px;color:#6B9172;margin-top:1px;}
+
+  .meta{
+    border-top:1px dashed var(--line);
+    padding-top:12px;
+    display:flex;
+    justify-content:space-between;
+    font-size:11.5px;
+    color:#6B9172;
+  }
+  .meta b{color:#2F5B3C;display:block;font-size:12.5px;margin-bottom:1px;}
+
+  .empty{
+    display:none;
+    text-align:center;
+    padding:40px 10px;
+    color:#6B9172;
+    font-size:13.5px;
+  }
+  .empty.show{display:block;}
+  .empty b{display:block;color:var(--walnut);font-size:14.5px;margin-bottom:6px;font-family:'Zilla Slab',serif;}
+
+  .samples{
+    margin-top:22px;
+    font-size:11.5px;
+    color:#6B9172;
+    text-align:center;
+  }
+  .samples code{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:2px 7px;
+    border-radius:6px;
+    color:#2F5B3C;
+    cursor:pointer;
+    font-weight:600;
+    margin:0 3px;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="topbar">
+    <!-- LOGO: đã gắn logo thật, file logo.png phải nằm CÙNG thư mục với file HTML này -->
+    <img class="mark" src="logo.png" alt="VRG Kiên Giang MDF - Vietnam Rubber Group">
+    <div>
+      <h1>MDF VRG Kiên Giang</h1>
+      <span>TRA CỨU TIẾN ĐỘ ĐƠN HÀNG V313</span>
+    </div>
+  </div>
+
+  <div class="search">
+    <input id="code" type="text" placeholder="Nhập mã đơn hàng, VD: V313-1024" autocomplete="off">
+    <button id="go">Tra cứu</button>
+  </div>
+  <p class="hint">Mã đơn nằm trên <b>hóa đơn</b> hoặc tin nhắn xác nhận Zalo của bạn.</p>
+  <p class="hint" id="mode-note" style="margin-top:-14px;"></p>
+
+  <div class="card" id="card"></div>
+  <div class="empty" id="empty">
+    <b>Không tìm thấy mã này</b>
+    Kiểm tra lại mã đơn, hoặc liên hệ hotline 0xxx xxx xxx để được hỗ trợ.
+  </div>
+
+  <div class="samples" id="samples">
+    Thử mã mẫu:
+    <code data-c="V313-1024">V313-1024</code>
+    <code data-c="V313-0877">V313-0877</code>
+    <code data-c="V313-1101">V313-1101</code>
+  </div>
+
+</div>
+
+<script>
+const STAGES = [
+  {t:"Đã tiếp nhận đơn", s:"Xác nhận số lượng & quy cách"},
+  {t:"Đã lên lịch sản xuất", s:"Xếp vào hàng chờ sản xuất"},
+  {t:"Đang sản xuất", s:"Ép nóng, tạo hình ván MDF"},
+  {t:"Đang test 1", s:"Kiểm tra chất lượng lần 1"},
+  {t:"Đang test 2", s:"Kiểm tra chất lượng lần 2"},
+  {t:"Đang test 3", s:"Kiểm tra chất lượng lần 3"},
+  {t:"Đang chuẩn bị hàng", s:"Đóng gói, chuẩn bị xuất kho"},
+  {t:"Đang giao hàng", s:"Bàn giao vận chuyển"},
+];
+
+// ============================================================
+// NỐI DỮ LIỆU THẬT: dán link CSV đã "Xuất bản dữ liệu" từ
+// Google Sheet vào đây (xem hướng dẫn cuối file). Để trống ""
+// thì trang chạy ở chế độ DEMO với 3 đơn mẫu bên dưới.
+// ============================================================
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQIy_kj5ZTRPeBeSC1rMTsch6xvb9sa3OlZHJVzOGVCDfr2K9aDB36wV49YGTWev6GZaC4yQ853jpow/pub?gid=0&single=true&output=csv";
+
+const ORDERS_DEMO = {
+  "V313-1024": {
+    cust: "Anh Minh · Nội thất Gia Phát",
+    product: "Ván MDF phủ melamine V313 · dày 18mm",
+    qty: "120 tấm",
+    stage: 3,
+    updated: "14/07 · 09:40",
+    eta: "18/07/2026",
+  },
+  "V313-0877": {
+    cust: "Chị Hoa · Xưởng mộc Thành Đạt",
+    product: "Ván MDF phủ melamine V313 · dày 12mm",
+    qty: "80 tấm",
+    stage: 7,
+    updated: "13/07 · 16:05",
+    eta: "Đã giao 13/07",
+  },
+  "V313-1101": {
+    cust: "Anh Tuấn · Kho vật liệu Phú Long",
+    product: "Ván MDF phủ melamine V313 · dày 15mm",
+    qty: "200 tấm",
+    stage: 0,
+    updated: "14/07 · 08:15",
+    eta: "22/07/2026",
+  },
+};
+
+// Danh sách trạng thái (text) phải gõ/chọn TRÙNG y hệt trong cột
+// "Trạng thái" của Sheet. "Đã giao" là trạng thái hoàn tất.
+const STATUS_TEXTS = STAGES.map(s => s.t); // 6 chuỗi, đúng thứ tự
+const FINISHED_TEXT = "Đã giao";
+
+let ORDERS = ORDERS_DEMO;
+let liveMode = false;
+
+function statusTextToIndex(text){
+  const norm = (text || '').trim();
+  if (norm === FINISHED_TEXT) return { stage: STAGES.length - 1, finished: true };
+  const idx = STATUS_TEXTS.findIndex(t => t === norm);
+  return { stage: idx === -1 ? 0 : idx, finished: false };
+}
+
+// Parser CSV đơn giản, hỗ trợ field có dấu ngoặc kép (Google Sheets
+// tự bọc ngoặc kép khi trong ô có dấu phẩy).
+function parseCSV(text){
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i], next = text[i+1];
+    if (inQuotes){
+      if (c === '"' && next === '"'){ field += '"'; i++; }
+      else if (c === '"'){ inQuotes = false; }
+      else field += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ','){ row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r'){
+        if (field !== '' || row.length){ row.push(field); rows.push(row); row = []; field = ''; }
+      } else field += c;
+    }
+  }
+  if (field !== '' || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.length && r.some(v => v.trim() !== ''));
+}
+
+let liveDebug = '';
+
+async function loadLiveData(){
+  if (!SHEET_CSV_URL) return;
+  try {
+    const res = await fetch(SHEET_CSV_URL, { cache: 'no-store' });
+    if (!res.ok){
+      liveDebug = `Lỗi HTTP ${res.status} khi tải link CSV. Có thể Sheet chưa "Xuất bản lên web" đúng cách, hoặc gid sai.`;
+      throw new Error(liveDebug);
+    }
+    const text = await res.text();
+    if (!text || !text.trim()){
+      liveDebug = 'Link CSV trả về nội dung rỗng.';
+      throw new Error(liveDebug);
+    }
+    if (/^\s*<(!DOCTYPE|html)/i.test(text)){
+      liveDebug = 'Link CSV trả về trang HTML (thường là trang lỗi/đăng nhập), không phải dữ liệu CSV. Kiểm tra lại bước "Xuất bản lên web".';
+      throw new Error(liveDebug);
+    }
+    const rows = parseCSV(text);
+    if (!rows.length){
+      liveDebug = 'Không đọc được dòng nào từ CSV.';
+      throw new Error(liveDebug);
+    }
+    // Loại bỏ BOM (\uFEFF) mà Google Sheets hay chèn ở đầu ô đầu tiên,
+    // nếu không cột "Mã đơn" sẽ không khớp được.
+    const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
+    const col = name => headers.indexOf(name);
+
+    const missing = ['Mã đơn','Tên khách','Sản phẩm','Số lượng','Trạng thái','Ngày cập nhật','Dự kiến giao']
+      .filter(name => col(name) === -1);
+    if (missing.length){
+      liveDebug = `Không tìm thấy các cột: ${missing.join(', ')}. Tên cột trong Sheet phải khớp y hệt (kể cả dấu, khoảng trắng). Cột hiện có: ${headers.join(' | ')}`;
+      throw new Error(liveDebug);
+    }
+
+    const cMa = col('Mã đơn'), cKhach = col('Tên khách'), cSp = col('Sản phẩm'),
+          cSl = col('Số lượng'), cTt = col('Trạng thái'),
+          cCn = col('Ngày cập nhật'), cEta = col('Dự kiến giao');
+
+    const data = {};
+    rows.slice(1).forEach(r => {
+      const code = (r[cMa] || '').trim().toUpperCase();
+      if (!code) return;
+      const { stage, finished } = statusTextToIndex(r[cTt]);
+      data[code] = {
+        cust: r[cKhach] || '',
+        product: r[cSp] || '',
+        qty: r[cSl] || '',
+        stage,
+        updated: r[cCn] || '',
+        eta: finished ? `Đã giao ${r[cEta] || ''}`.trim() : (r[cEta] || ''),
+      };
+    });
+
+    if (!Object.keys(data).length){
+      liveDebug = 'Đọc được file CSV nhưng không có dòng đơn hàng nào có "Mã đơn". Kiểm tra dữ liệu trong Sheet.';
+      throw new Error(liveDebug);
+    }
+
+    ORDERS = data;
+    liveMode = true;
+  } catch (err) {
+    if (!liveDebug) liveDebug = (err && err.message) ? err.message : String(err);
+    console.warn('Không tải được dữ liệu thật, dùng dữ liệu demo. Lý do:', liveDebug);
+  }
+}
+
+const card = document.getElementById('card');
+const empty = document.getElementById('empty');
+const input = document.getElementById('code');
+
+function render(order){
+  const done = order.stage;
+  const isFinished = done >= STAGES.length - 1 && order.eta.startsWith('Đã giao');
+
+  let plies = '';
+  STAGES.forEach((_, i) => {
+    let cls = 'ply';
+    if (i < done || (i === done && isFinished)) cls += ' filled';
+    else if (i === done) cls += ' filled current';
+    plies += `<div class="${cls}"></div>`;
+  });
+
+  let stageRows = '';
+  STAGES.forEach((st, i) => {
+    let dotCls = 'dot', titleCls = 'stage-title muted';
+    if (i < done || (i === done && isFinished)) { dotCls += ' filled'; titleCls = 'stage-title'; }
+    else if (i === done) { dotCls += ' current'; titleCls = 'stage-title now'; }
+    stageRows += `<div class="stage">
+        <div class="${dotCls}"></div>
+        <div>
+          <div class="${titleCls}">${st.t}</div>
+          <div class="stage-sub">${st.s}</div>
+        </div>
+      </div>`;
+  });
+
+  const pillCls = isFinished ? 'status-pill done' : 'status-pill doing';
+  const pillText = isFinished ? 'Đã giao' : STAGES[done].t;
+
+  card.innerHTML = `
+    <div class="order-head">
+      <div class="order-code">${order.code}</div>
+      <div class="${pillCls}">${pillText}</div>
+    </div>
+    <div class="cust">${order.cust}</div>
+    <div class="product">${order.product} · ${order.qty}</div>
+    <div class="layers-wrap">
+      <div class="layers">${plies}</div>
+      <div class="stage-list">${stageRows}</div>
+    </div>
+    <div class="meta">
+      <div><b>Cập nhật</b>${order.updated}</div>
+      <div style="text-align:right"><b>${isFinished ? 'Ngày giao' : 'Dự kiến xong'}</b>${order.eta}</div>
+    </div>
+  `;
+  card.classList.add('show');
+  empty.classList.remove('show');
+}
+
+function search(){
+  const code = input.value.trim().toUpperCase();
+  const order = ORDERS[code];
+  if (order){
+    render({code, ...order});
+  } else {
+    card.classList.remove('show');
+    empty.classList.add('show');
+  }
+}
+
+document.getElementById('go').addEventListener('click', search);
+input.addEventListener('keydown', e => { if(e.key === 'Enter') search(); });
+document.querySelectorAll('.samples code').forEach(el => {
+  el.addEventListener('click', () => { input.value = el.dataset.c; search(); });
+});
+
+(async function init(){
+  await loadLiveData();
+  const modeNote = document.getElementById('mode-note');
+  if (modeNote) modeNote.textContent = liveMode
+    ? '● Đang hiển thị dữ liệu thật'
+    : ('○ Chế độ demo. ' + (liveDebug || 'Chưa nối dữ liệu thật.'));
+  if (modeNote && !liveMode) modeNote.style.color = '#B23A3A';
+  if (!liveMode) input.value = 'V313-1024';
+  else { const s = document.getElementById('samples'); if (s) s.style.display = 'none'; }
+  search();
+})();
+</script>
+</body>
+</html>
